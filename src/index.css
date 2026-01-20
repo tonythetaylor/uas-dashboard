@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+/* Optional: CSS-first theme tokens (Tailwind v4) */
+@theme {
+  --radius-xl: 1rem;
+}
+
+/* Leaflet should inherit the app font */
+.leaflet-container {
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji",
+    "Segoe UI Emoji";
+  background: #f8fafc; /* slate-50-ish */
+}
+
+/* Controls */
+.leaflet-control-zoom,
+.leaflet-control-attribution {
+  border: 1px solid rgb(226, 232, 240); /* slate-200 */
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  overflow: hidden;
+}
+
+.leaflet-control-zoom a {
+  color: rgb(15, 23, 42) !important; /* slate-900 */
+  background: rgba(255, 255, 255, 0.92) !important;
+  border-bottom: 1px solid rgb(226, 232, 240) !important;
+}
+
+.leaflet-control-zoom a:last-child {
+  border-bottom: 0 !important;
+}
+
+/* Popup */
+.leaflet-popup-content-wrapper {
+  border-radius: 16px;
+  border: 1px solid rgb(226, 232, 240); /* slate-200 */
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18);
+}
+
+.leaflet-popup-content {
+  margin: 10px 12px;
+}
+
+.leaflet-popup-tip {
+  box-shadow: none;
+}
+
+/* Close button alignment */
+.leaflet-popup-close-button {
+  top: 6px !important;
+  right: 6px !important;
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 10px !important;
+  color: rgb(71, 85, 105) !important; /* slate-600 */
+}
+
+.leaflet-popup-close-button:hover {
+  background: rgb(241, 245, 249) !important; /* slate-100 */
+}
