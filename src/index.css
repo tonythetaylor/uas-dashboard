@@ -5,14 +5,57 @@
   --radius-xl: 1rem;
 }
 
+/* 
+  ────────────────────────────────────────────
+  LEAFLET BASE STYLING
+  ────────────────────────────────────────────
+*/
+
 /* Leaflet should inherit the app font */
 .leaflet-container {
-  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji",
-    "Segoe UI Emoji";
+  font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial,
+    "Apple Color Emoji", "Segoe UI Emoji";
+
   background: #f8fafc; /* slate-50-ish */
+
+  /* CRITICAL: keep the entire map layer stack below the app header */
+  z-index: 0 !important;
+
+  /* Prevent Safari from locking page scroll when touching map */
+  touch-action: pan-x pan-y;
 }
 
-/* Controls */
+/* 
+  ────────────────────────────────────────────
+  FIX: MAP SHOULD NEVER OVERLAP APP HEADER
+  ────────────────────────────────────────────
+*/
+
+/* Force all core map panes to stay low in the stack */
+.leaflet-pane,
+.leaflet-top,
+.leaflet-bottom,
+.leaflet-control-container {
+  z-index: 0 !important;
+}
+
+/* Allow popups and tooltips to appear above map elements */
+.leaflet-popup-pane,
+.leaflet-tooltip-pane {
+  z-index: 200 !important;
+}
+
+/* Keep controls just above base map but still below header */
+.leaflet-control {
+  z-index: 50 !important;
+}
+
+/* 
+  ────────────────────────────────────────────
+  CONTROLS (ZOOM + ATTRIBUTION)
+  ────────────────────────────────────────────
+*/
+
 .leaflet-control-zoom,
 .leaflet-control-attribution {
   border: 1px solid rgb(226, 232, 240); /* slate-200 */
@@ -31,7 +74,12 @@
   border-bottom: 0 !important;
 }
 
-/* Popup */
+/* 
+  ────────────────────────────────────────────
+  POPUPS
+  ────────────────────────────────────────────
+*/
+
 .leaflet-popup-content-wrapper {
   border-radius: 16px;
   border: 1px solid rgb(226, 232, 240); /* slate-200 */
@@ -58,4 +106,20 @@
 
 .leaflet-popup-close-button:hover {
   background: rgb(241, 245, 249) !important; /* slate-100 */
+}
+
+/* 
+  ────────────────────────────────────────────
+  IOS-SPECIFIC HELPERS
+  ────────────────────────────────────────────
+*/
+
+/* Extra safeguard for iOS Safari rubber-band effects */
+.leaflet-container * {
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Prevent accidental text selection while panning */
+.leaflet-container {
+  user-select: none;
 }

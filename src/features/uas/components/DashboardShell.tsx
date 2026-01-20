@@ -14,7 +14,7 @@ export function DashboardShell({
   return (
     <div className="bg-slate-50 min-h-screen lg:h-dvh lg:overflow-hidden">
       <header
-        className="sticky top-0 z-20 bg-white/90 backdrop-blur border-b border-slate-200"
+        className="sticky top-0 z-9999 bg-white/90 backdrop-blur border-b border-slate-200"
         style={{ paddingTop: "env(safe-area-inset-top)" }}
       >
         <div className="mx-auto w-full max-w-6xl xl:max-w-none px-4 xl:px-6 py-3">

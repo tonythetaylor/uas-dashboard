@@ -46,6 +46,24 @@ function LeafletSizeFix() {
   return null;
 }
 
+function MapFocusOnSelect({
+  lat,
+  lon,
+}: {
+  lat: number | null;
+  lon: number | null;
+}) {
+  const map = useMap();
+
+  useEffect(() => {
+    if (lat == null || lon == null) return;
+    // Smooth pan without changing zoom; prevents weird jumps on mobile
+    map.panTo([lat, lon], { animate: true, duration: 0.35 });
+  }, [lat, lon, map]);
+
+  return null;
+}
+
 function severityDot(sev: Detection["severity"]) {
   const color =
     sev === "critical"
@@ -87,6 +105,9 @@ export function MapPanel({
     [detections, selectedId],
   );
 
+  const centerLat = selected?.lat ?? KSC_CENTER.lat;
+  const centerLon = selected?.lon ?? KSC_CENTER.lon;
+
   return (
     <div className="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">
       <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200">
@@ -101,22 +122,26 @@ export function MapPanel({
         <span className="text-xs text-slate-600">OSM tiles</span>
       </div>
 
-      {/* Controlled height, slightly smaller */}
-      <div className="relative h-[300px] sm:h-[380px] lg:h-[440px] bg-slate-50">
+      {/* Controlled height, slightly smaller. z-0 prevents Leaflet panes from escaping above sticky header */}
+      <div className="relative z-0 h-[300px] sm:h-[380px] lg:h-[440px] bg-slate-50">
         <MapContainer
-          center={[
-            selected?.lat ?? KSC_CENTER.lat,
-            selected?.lon ?? KSC_CENTER.lon,
-          ]}
+          center={[centerLat, centerLon]}
           zoom={11}
           scrollWheelZoom
           preferCanvas
-          className="h-full w-full"
-          // Prevent touch/scroll weirdness on iOS and help avoid “map blocks clicks”
-          // (Leaflet uses pointer/touch handling internally)
-          // React-Leaflet types don't expose `tap`, so we don't pass it.
+          className="h-full w-full relative z-0"
+          style={{
+            // Critical: keep Leaflet below your sticky header on mobile Safari
+            zIndex: 0,
+            // Prevent iOS from doing weird scroll locking
+            touchAction: "pan-x pan-y",
+          }}
         >
           <LeafletSizeFix />
+          <MapFocusOnSelect
+            lat={selected ? selected.lat : null}
+            lon={selected ? selected.lon : null}
+          />
 
           <TileLayer
             attribution="&copy; OpenStreetMap contributors"
@@ -146,9 +171,7 @@ export function MapPanel({
               key={d.id}
               position={[d.lat, d.lon]}
               icon={severityDot(d.severity)}
-              eventHandlers={{
-                click: () => onSelect(d.id),
-              }}
+              eventHandlers={{ click: () => onSelect(d.id) }}
             >
               <Popup>
                 <div className="text-xs">
@@ -184,7 +207,7 @@ export function MapPanel({
         </MapContainer>
 
         {/* Overlay hint (won't block clicks) */}
-        <div className="pointer-events-none absolute left-3 bottom-3 rounded-xl bg-white/90 backdrop-blur px-3 py-2 text-[11px] ring-1 ring-slate-200">
+        <div className="pointer-events-none absolute left-3 bottom-3 z-10 rounded-xl bg-white/90 backdrop-blur px-3 py-2 text-[11px] ring-1 ring-slate-200">
           Click a marker to select a track • Zones are illustrative
         </div>
       </div>
