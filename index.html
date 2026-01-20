@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+
+    <!-- iOS + responsive viewport (safe areas + prevent weird zoom) -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+
+    <!-- Optional: prevent iOS Safari from auto-linking phone numbers -->
+    <meta name="format-detection" content="telephone=no" />
+
+    <!-- PWA-ish / iOS standalone hints (harmless if not used) -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="UAS Dashboard" />
+
+    <!-- Theme colors (affects browser UI on some platforms) -->
+    <meta name="theme-color" content="#0f172a" />
+    <meta name="color-scheme" content="light dark" />
+
+    <title>UAS Dashboard</title>
+
+    <!-- iOS safe-area + dvh helpers -->
+    <style>
+      /* Use dvh when available to avoid the iOS URL bar / toolbar vh bugs */
+      :root {
+        --app-dvh: 100dvh;
+        --safe-top: env(safe-area-inset-top);
+        --safe-right: env(safe-area-inset-right);
+        --safe-bottom: env(safe-area-inset-bottom);
+        --safe-left: env(safe-area-inset-left);
+      }
+
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        padding: 0;
+      }
+
+      /* Prevent “rubber band” scroll from causing weird layout shifts in full-screen dashboards */
+      body {
+        overscroll-behavior-y: none;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+        background: #f8fafc; /* match your slate-ish background */
+      }
+
+      /* App root should be notch-safe and full height */
+      #root {
+        min-height: var(--app-dvh);
+        padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+      }
+    </style>
+    <script type="module" crossorigin src="/uas-dashboard/assets/index-DyxqhEC_.js"></script>
+    <link rel="stylesheet" crossorigin href="/uas-dashboard/assets/index-jwYM2x0F.css">
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>
