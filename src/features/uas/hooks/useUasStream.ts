@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Detection, DetectionStatus, Severity, Zone, SEVERITY_ORDER } from "../types";
-import { buildInitialZones, evolveDetection, makeAlert, makeDetection, shouldAlert } from "../mock/engine";
+import type { Alert, Detection, DetectionStatus, Severity, Zone } from "../types";
+import { SEVERITY_ORDER } from "../types";
+import {
+  buildInitialZones,
+  evolveDetection,
+  makeAlert,
+  makeDetection,
+  shouldAlert,
+} from "../mock/engine";
 
 export function useUasStream() {
   const [zones] = useState<Zone[]>(() => buildInitialZones());
@@ -16,10 +23,14 @@ export function useUasStream() {
     if (seeded.current) return;
     seeded.current = true;
 
-    const init = Array.from({ length: 8 }).map(() => makeDetection(zones));
+    const init = Array.from({ length: 8 }, () => makeDetection(zones));
     setDetections(init);
 
-    const initAlerts = init.filter((d) => shouldAlert(d, zones)).slice(0, 6).map((d) => makeAlert(d, zones));
+    const initAlerts = init
+      .filter((d) => shouldAlert(d, zones))
+      .slice(0, 6)
+      .map((d) => makeAlert(d, zones));
+
     setAlerts(initAlerts);
   }, [zones]);
 
@@ -30,15 +41,21 @@ export function useUasStream() {
       setDetections((prev) => {
         let next = prev.map((d) => evolveDetection(d, zones));
 
+        // add/remove tracks for liveliness
         if (Math.random() < 0.35 && next.length < 18) next = [makeDetection(zones), ...next];
         if (Math.random() < 0.15 && next.length > 6) next = next.slice(0, next.length - 1);
 
+        // generate alerts from most-recent tracks
         const newest = next.slice(0, 3);
         const newAlerts: Alert[] = [];
         for (const d of newest) {
-          if (shouldAlert(d, zones) && Math.random() < 0.55) newAlerts.push(makeAlert(d, zones));
+          if (shouldAlert(d, zones) && Math.random() < 0.55) {
+            newAlerts.push(makeAlert(d, zones));
+          }
         }
-        if (newAlerts.length) setAlerts((aPrev) => [...newAlerts, ...aPrev].slice(0, 30));
+        if (newAlerts.length) {
+          setAlerts((aPrev) => [...newAlerts, ...aPrev].slice(0, 30));
+        }
 
         return next;
       });
@@ -50,8 +67,10 @@ export function useUasStream() {
   const stats = useMemo(() => {
     const total = detections.length;
     const unknown = detections.filter((d) => d.status === "unknown").length;
-    const highCritical = detections.filter((d) => d.severity === "high" || d.severity === "critical").length;
-    const inZones = detections.filter((d) => d.zoneIds.length > 0).length;
+    const highCritical = detections.filter(
+      (d) => d.severity === "high" || d.severity === "critical",
+    ).length;
+    const inZones = detections.filter((d) => (d.zoneIds?.length ?? 0) > 0).length;
     return { total, unknown, highCritical, inZones };
   }, [detections]);
 
@@ -59,25 +78,43 @@ export function useUasStream() {
     setDetections((prev) =>
       prev.map((d) => {
         if (d.id !== id) return d;
-        const nextStatus: DetectionStatus = d.status === "whitelisted" ? "unknown" : "whitelisted";
-        // keep severity recalculated by engine on next tick; for now just flip status
+        const nextStatus: DetectionStatus =
+          d.status === "whitelisted" ? "unknown" : "whitelisted";
         return { ...d, status: nextStatus };
-      })
+      }),
     );
   }
 
-  function filterDetections(opts: { search: string; showWhitelisted: boolean; minSeverity: Severity }) {
-    const q = opts.search.trim().toLowerCase();
-    return detections.filter((d) => {
-      if (!opts.showWhitelisted && d.status === "whitelisted") return false;
-      if (SEVERITY_ORDER[d.severity] < SEVERITY_ORDER[opts.minSeverity]) return false;
-      if (!q) return true;
-      return (
-        d.uasSerial.toLowerCase().includes(q) ||
-        d.uasModel.toLowerCase().includes(q) ||
-        d.status.toLowerCase().includes(q)
-      );
-    });
+  function filterDetections(opts: {
+    search: string;
+    showWhitelisted: boolean;
+    minSeverity: Severity;
+  }) {
+    const q = (opts.search ?? "").trim().toLowerCase();
+
+    return detections
+      .filter((d) => (opts.showWhitelisted ? true : d.status !== "whitelisted"))
+      .filter((d) => SEVERITY_ORDER[d.severity] >= SEVERITY_ORDER[opts.minSeverity])
+      .filter((d) => {
+        if (!q) return true;
+
+        // ✅ Fix TS18048: uasSerial is optional
+        const serial = (d.uasSerial ?? "").toLowerCase();
+
+        return (
+          serial.includes(q) ||
+          d.uasModel.toLowerCase().includes(q) ||
+          d.status.toLowerCase().includes(q) ||
+          d.id.toLowerCase().includes(q)
+        );
+      });
+  }
+
+  // Optional manual tick (nice for “Simulate Tick” buttons)
+  function simulateTick() {
+    setDetections((prev) => prev.map((d) => evolveDetection(d, zones)));
+    // optionally also emit alerts on manual tick:
+    setAlerts((aPrev) => aPrev); // no-op; keep stable
   }
 
   return {
@@ -93,5 +130,6 @@ export function useUasStream() {
 
     toggleWhitelist,
     filterDetections,
+    simulateTick,
   };
 }

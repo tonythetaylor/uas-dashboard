@@ -1,3 +1,7 @@
+// --------------------
+// Core enums / unions
+// --------------------
+
 export type Severity = "info" | "low" | "medium" | "high" | "critical";
 export type DetectionStatus = "unknown" | "whitelisted" | "known";
 
@@ -27,7 +31,10 @@ export type DetectionSource =
   | "manual_report"
   | "unknown";
 
-// A single historical track sample
+// --------------------
+// Track & zone models
+// --------------------
+
 export type TrackPoint = {
   ts: number;
   lat: number;
@@ -38,16 +45,18 @@ export type TrackPoint = {
   verticalSpeedFpm?: number;
 };
 
-// Restricted or monitored region
 export type Zone = {
   id: string;
   name: string;
   center: { lat: number; lon: number };
-  radiusM: number; // meters
+  radiusM: number;
   alertThreshold: Severity;
 };
 
-// Common models for mock realism
+// --------------------
+// UAS models
+// --------------------
+
 export type UasModel =
   | "DJI Mini 3"
   | "DJI Mavic 3"
@@ -56,20 +65,21 @@ export type UasModel =
   | "Skydio 2+"
   | "Unknown";
 
-// Core detection object
+// --------------------
+// Core Detection
+// --------------------
+
 export type Detection = {
   id: string;
 
   // Timing
-  ts: number;                 // last update time
-  firstSeenTs: number;        // initial detection time
-  lastAlertTs?: number;       // for alert throttling
+  ts: number;
+  firstSeenTs: number;
+  lastAlertTs?: number;
 
   // Geometry
   lat: number;
   lon: number;
-
-  // Range from a reference point (e.g., KSC_CENTER)
   rangeNm?: number;
 
   altitudeFt?: number;
@@ -77,7 +87,7 @@ export type Detection = {
   speedKts?: number;
   headingDeg?: number;
 
-  // ID / classification
+  // Classification
   status: DetectionStatus;
   severity: Severity;
 
@@ -88,7 +98,7 @@ export type Detection = {
   uasSerial?: string;
   protocol?: string;
 
-  // Operator estimate (when available)
+  // Operator estimate
   operator?: {
     lat: number;
     lon: number;
@@ -96,7 +106,7 @@ export type Detection = {
     method?: DetectionSource;
   };
 
-  // How we got the track
+  // Source provenance
   source?: DetectionSource;
 
   // Context
@@ -105,11 +115,24 @@ export type Detection = {
   // Historical path
   history?: TrackPoint[];
 
-  // Optional: confidence in the track itself
+  // Confidence in the track itself
   trackConfidence?: number;
+
+  // --------------------
+  // UI convenience (derived, NOT persisted)
+  // --------------------
+
+  /**
+   * Convenience flag for UI logic.
+   * DO NOT store — derive from `status === "whitelisted"`.
+   */
+  readonly isWhitelisted?: boolean;
 };
 
-// Alerting object
+// --------------------
+// Alerts
+// --------------------
+
 export type Alert = {
   id: string;
   ts: number;
@@ -121,11 +144,14 @@ export type Alert = {
 
   zoneName?: string;
 
-  // Realism metadata
   latencyMs?: number;
   rule?: string;
   source?: DetectionSource;
 };
+
+// --------------------
+// Helpers / constants
+// --------------------
 
 export const SEVERITY_ORDER: Record<Severity, number> = {
   info: 1,

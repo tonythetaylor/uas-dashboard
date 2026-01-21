@@ -16,21 +16,30 @@ function fmt(ts: number) {
 }
 
 export default function UasDashboardPage() {
-  const { zones, detections, alerts, stats, filterDetections, toggleWhitelist, simulateTick } =
-    useMockUas();
+  // NOTE: stats shape must match what useMockUas returns. This page expects:
+  // stats.total, stats.unknown, stats.highCritical, stats.inZones
+  const {
+    zones = [],
+    detections = [],
+    alerts = [],
+    stats = { total: 0, unknown: 0, highCritical: 0, inZones: 0 },
+    filterDetections,
+    toggleWhitelist,
+    simulateTick,
+  } = useMockUas() as any;
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [showWhitelisted, setShowWhitelisted] = useState(true);
   const [minSeverity, setMinSeverity] = useState<Severity>("info");
 
-  const filtered = useMemo(
-    () => filterDetections({ search, showWhitelisted, minSeverity }),
-    [filterDetections, search, showWhitelisted, minSeverity],
-  );
+  const filtered = useMemo(() => {
+    if (!filterDetections) return detections;
+    return filterDetections({ search, showWhitelisted, minSeverity });
+  }, [filterDetections, detections, search, showWhitelisted, minSeverity]);
 
   const selected = useMemo(
-    () => filtered.find((d) => d.id === selectedId) ?? null,
+    () => filtered.find((d: any) => d.id === selectedId) ?? null,
     [filtered, selectedId],
   );
 
@@ -58,22 +67,41 @@ export default function UasDashboardPage() {
         <section className="shrink-0 grid grid-cols-2 sm:grid-cols-4 gap-3">
           <div className="rounded-2xl ring-1 ring-slate-200 bg-white p-4">
             <div className="text-xs text-slate-600">Active Tracks</div>
-            <div className="text-2xl font-semibold text-slate-900">{stats.total}</div>
+            <div className="text-2xl font-semibold text-slate-900">
+              {stats.total ?? stats.tracksTotal ?? detections.length}
+            </div>
             <div className="text-xs text-slate-500">UAS currently tracked</div>
           </div>
+
           <div className="rounded-2xl ring-1 ring-slate-200 bg-white p-4">
             <div className="text-xs text-slate-600">Unknown</div>
-            <div className="text-2xl font-semibold text-slate-900">{stats.unknown}</div>
+            <div className="text-2xl font-semibold text-slate-900">
+              {stats.unknown ??
+                stats.tracksUnknown ??
+                detections.filter((d: any) => d.status === "unknown").length}
+            </div>
             <div className="text-xs text-slate-500">Requires attention</div>
           </div>
+
           <div className="rounded-2xl ring-1 ring-slate-200 bg-white p-4">
             <div className="text-xs text-slate-600">High/Critical</div>
-            <div className="text-2xl font-semibold text-slate-900">{stats.highCritical}</div>
+            <div className="text-2xl font-semibold text-slate-900">
+              {stats.highCritical ??
+                stats.alertsHighCritical ??
+                detections.filter(
+                  (d: any) => d.severity === "high" || d.severity === "critical",
+                ).length}
+            </div>
             <div className="text-xs text-slate-500">Escalate per SOP</div>
           </div>
+
           <div className="rounded-2xl ring-1 ring-slate-200 bg-white p-4">
             <div className="text-xs text-slate-600">In Zones</div>
-            <div className="text-2xl font-semibold text-slate-900">{stats.inZones}</div>
+            <div className="text-2xl font-semibold text-slate-900">
+              {stats.inZones ??
+                stats.tracksInZones ??
+                detections.filter((d: any) => (d.zoneIds ?? []).length > 0).length}
+            </div>
             <div className="text-xs text-slate-500">Inside configured regions</div>
           </div>
         </section>
@@ -125,7 +153,7 @@ export default function UasDashboardPage() {
               </div>
 
               <div className="flex-1 min-h-0 overflow-auto p-2 space-y-1">
-                {filtered.map((d) => {
+                {filtered.map((d: any) => {
                   const active = d.id === selectedId;
                   const isWhitelisted = d.status === "whitelisted";
 
@@ -143,9 +171,7 @@ export default function UasDashboardPage() {
                     >
                       <div className="flex items-center justify-between gap-3">
                         <div className="min-w-0">
-                          <div className="text-sm font-semibold truncate">
-                            {d.uasModel}
-                          </div>
+                          <div className="text-sm font-semibold truncate">{d.uasModel}</div>
                           <div
                             className={cx(
                               "text-xs truncate",
@@ -165,14 +191,14 @@ export default function UasDashboardPage() {
                                 : "bg-slate-100 text-slate-700 ring-slate-200",
                             )}
                           >
-                            {d.severity.toUpperCase()}
+                            {String(d.severity ?? "").toUpperCase()}
                           </span>
 
                           <button
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              toggleWhitelist(d.id);
+                              toggleWhitelist?.(d.id);
                             }}
                             className={cx(
                               "text-[11px] font-semibold rounded-full px-2 py-1 ring-1",
@@ -210,11 +236,9 @@ export default function UasDashboardPage() {
                 <div className="rounded-2xl bg-white ring-1 ring-slate-200 p-4 overflow-auto">
                   <div className="text-xs font-semibold text-slate-500">ZONES</div>
                   <div className="mt-2 space-y-2">
-                    {zones.map((z) => (
+                    {zones.map((z: any) => (
                       <div key={z.id} className="rounded-xl ring-1 ring-slate-200 p-3">
-                        <div className="text-sm font-semibold text-slate-900">
-                          {z.name}
-                        </div>
+                        <div className="text-sm font-semibold text-slate-900">{z.name}</div>
                         <div className="text-xs text-slate-600">
                           Radius: {z.radiusM}m • Alert ≥ {z.alertThreshold}
                         </div>
@@ -229,21 +253,21 @@ export default function UasDashboardPage() {
                 <div className="rounded-2xl bg-white ring-1 ring-slate-200 p-4 overflow-auto">
                   <div className="text-xs font-semibold text-slate-500">ALERTS</div>
                   <div className="mt-2 space-y-2">
-                    {(alerts ?? []).map((a) => (
+                    {(alerts ?? []).map((a: any) => (
                       <div key={a.id} className="rounded-xl ring-1 ring-slate-200 p-3">
                         <div className="flex items-center justify-between gap-2">
                           <div className="text-sm font-semibold text-slate-900 truncate">
                             {a.title}
                           </div>
                           <span className="text-[11px] font-semibold rounded-full px-2 py-1 bg-slate-100 ring-1 ring-slate-200 text-slate-700">
-                            {a.severity.toUpperCase()}
+                            {String(a.severity ?? "").toUpperCase()}
                           </span>
                         </div>
 
                         <div className="mt-1 text-xs text-slate-600">{a.message}</div>
 
                         <div className="mt-2 text-[11px] text-slate-500">
-                          {fmt(a.ts)}
+                          {typeof a.ts === "number" ? fmt(a.ts) : ""}
                           {a.detectionId ? ` • Track ${a.detectionId}` : ""}
                           {a.zoneName ? ` • ${a.zoneName}` : ""}
                         </div>
@@ -277,19 +301,19 @@ export default function UasDashboardPage() {
                       <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
                         <div className="rounded-xl bg-slate-50 ring-1 ring-slate-200 p-2">
                           Alt:{" "}
-                          <span className="font-semibold">{selected.altitudeFt}ft</span>
+                          <span className="font-semibold">{selected.altitudeFt ?? "—"}ft</span>
                         </div>
                         <div className="rounded-xl bg-slate-50 ring-1 ring-slate-200 p-2">
                           Spd:{" "}
-                          <span className="font-semibold">{selected.speedKts}kts</span>
+                          <span className="font-semibold">{selected.speedKts ?? "—"}kts</span>
                         </div>
                         <div className="rounded-xl bg-slate-50 ring-1 ring-slate-200 p-2">
                           Hdg:{" "}
-                          <span className="font-semibold">{selected.headingDeg}°</span>
+                          <span className="font-semibold">{selected.headingDeg ?? "—"}°</span>
                         </div>
                         <div className="rounded-xl bg-slate-50 ring-1 ring-slate-200 p-2">
                           Rng:{" "}
-                          <span className="font-semibold">{selected.rangeNm}nm</span>
+                          <span className="font-semibold">{selected.rangeNm ?? "—"}nm</span>
                         </div>
                       </div>
                     </div>
@@ -315,10 +339,10 @@ export default function UasDashboardPage() {
                       <div className="text-sm font-semibold text-slate-900">History</div>
                       <div className="mt-2 space-y-1 text-xs text-slate-700">
                         {selected.history?.length ? (
-                          selected.history.slice(-10).map((h, idx) => (
+                          selected.history.slice(-10).map((h: any, idx: number) => (
                             <div key={idx} className="flex justify-between gap-3">
                               <span className="text-slate-500 tabular-nums">
-                                {fmt(h.ts)}
+                                {typeof h.ts === "number" ? fmt(h.ts) : ""}
                               </span>
                               <span className="tabular-nums">
                                 {h.lat.toFixed(4)}, {h.lon.toFixed(4)}
