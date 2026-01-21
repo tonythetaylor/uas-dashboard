@@ -7,24 +7,30 @@ export function DetectionsList({
   selectedId,
   onSelect,
   onToggleWhitelist,
+  title = "Active Detections",
+  subtitle = "Tap an item to focus",
 }: {
   items: Detection[];
   selectedId: string | null;
   onSelect: (id: string) => void;
   onToggleWhitelist: (id: string) => void;
+  title?: string;
+  subtitle?: string;
 }) {
   return (
-    <div className="rounded-2xl bg-white border border-slate-200 shadow-sm p-4">
-      <div className="flex items-center justify-between">
+    <div className="rounded-2xl bg-white border border-slate-200 shadow-sm p-4 flex flex-col min-h-0">
+      {/* Header */}
+      <div className="flex items-center justify-between shrink-0">
         <div>
-          <div className="text-sm font-semibold text-slate-900">Active Detections</div>
-          <div className="text-xs text-slate-500">Tap an item to focus</div>
+          <div className="text-sm font-semibold text-slate-900">{title}</div>
+          <div className="text-xs text-slate-500">{subtitle}</div>
         </div>
         <span className="text-xs text-slate-600">{items.length} shown</span>
       </div>
 
-      <div className="mt-3 space-y-3 max-h-[42vh] lg:max-h-[38vh] overflow-auto pr-1">
-        {items.slice(0, 20).map((d) => (
+      {/* Rows (NO max-height, NO internal scrolling, NO slice) */}
+      <div className="mt-3 space-y-3 min-h-0">
+        {items.map((d) => (
           <DetectionRow
             key={d.id}
             d={d}
@@ -33,7 +39,10 @@ export function DetectionsList({
             onToggleWhitelist={() => onToggleWhitelist(d.id)}
           />
         ))}
-        {!items.length ? <div className="text-sm text-slate-600">No detections match filters.</div> : null}
+
+        {!items.length ? (
+          <div className="text-sm text-slate-600">No detections match filters.</div>
+        ) : null}
       </div>
     </div>
   );

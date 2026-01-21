@@ -10,6 +10,10 @@ function formatTime(ts: number) {
   });
 }
 
+function fmtLatLon(lat: number, lon: number) {
+  return `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+}
+
 export function DetectionRow({
   d,
   isSelected,
@@ -21,38 +25,55 @@ export function DetectionRow({
   onSelect: () => void;
   onToggleWhitelist: () => void;
 }) {
+  const serial = d.uasSerial ?? "N/A";
+  const zones = d.zoneIds?.length ? d.zoneIds.join(", ") : "None";
+  const op = d.operator ?? null;
+
   return (
     <div
-      className={`rounded-xl ring-1 p-3 bg-white ${isSelected ? "ring-slate-400" : "ring-slate-200"}`}
+      className={`rounded-xl ring-1 p-3 bg-white ${
+        isSelected ? "ring-slate-400" : "ring-slate-200"
+      }`}
     >
       <div className="flex items-start justify-between gap-3">
-        <button onClick={onSelect} className="text-left flex-1">
-          <div className="flex items-center gap-2">
+        <button onClick={onSelect} className="text-left flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
             <span
-              className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ${badgeSeverity(d.severity)}`}
+              className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ${badgeSeverity(
+                d.severity,
+              )}`}
             >
               {severityLabel(d.severity)}
             </span>
             <span
-              className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ${badgeStatus(d.status)}`}
+              className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ${badgeStatus(
+                d.status,
+              )}`}
             >
               {d.status}
             </span>
           </div>
 
-          <div className="mt-2 text-sm font-semibold text-slate-900">
+          <div className="mt-2 text-sm font-semibold text-slate-900 truncate">
             {d.uasModel}{" "}
-            <span className="text-slate-500 font-medium">{d.uasSerial}</span>
+            <span className="text-slate-500 font-medium">{serial}</span>
           </div>
 
           <div className="mt-1 text-xs text-slate-600">
-            {formatTime(d.ts)} • Alt {d.altitudeFt} ft • Spd {d.speedKts} kts •
-            Hdg {d.headingDeg}°
+            {formatTime(d.ts)} • Alt {d.altitudeFt} ft • VSpd{" "}
+            {d.verticalSpeedFpm ?? "N/A"} fpm • Spd {d.speedKts} kts • Hdg{" "}
+            {d.headingDeg}°
           </div>
 
           <div className="mt-1 text-xs text-slate-500">
-            Zones: {d.zoneIds.length ? d.zoneIds.join(", ") : "None"} • Operator
-            conf {d.operator.confidence}%
+            Zones: {zones} •{" "}
+            {op ? (
+              <>
+                Operator conf {op.confidence}% • Op est {fmtLatLon(op.lat, op.lon)}
+              </>
+            ) : (
+              <>Operator est: N/A</>
+            )}
           </div>
         </button>
 
